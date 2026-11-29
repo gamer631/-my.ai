@@ -1,22 +1,8 @@
 {
-  "dataset_version": "v0.1.0",
+  "dataset_version": "v0.1.1",
   "seed": 42,
-  "split": {
-    "train": 0.8,
-    "validation": 0.1,
-    "test": 0.1
-  },
-  "categories": [
-    "math",
-    "logic",
-    "coding",
-    "science",
-    "writing"
-  ],
-  "difficulty": [
-    "easy",
-    "medium",
-    "hard"
-  ],
+  "split": {"train": 0.8, "validation": 0.1, "test": 0.1},
+  "categories": ["coding", "mathematics", "science", "research", "business", "cybersecurity", "logic", "writing"],
+  "difficulty": ["easy", "medium", "hard"],
   "min_answer_chars": 10
 }
