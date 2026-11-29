@@ -9,7 +9,7 @@ from pydantic import BaseModel,Field
 from myai.engine import answer
 from myai.knowledge import search_knowledge,search_notes,search_documents
 from myai import db,auth
-from myai.tools import arithmetic
+from myai.tools import arithmetic\nfrom myai.agents import plan as make_plan\nfrom myai.evaluation import evaluate
 logging.basicConfig(level=logging.INFO)
 app=FastAPI(title="MyAI",version="0.4.0",description="Specialist problem solving assistant")
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("MYAI_CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(","),allow_methods=["GET","POST","DELETE"],allow_headers=["Authorization","Content-Type"])
@@ -36,7 +36,7 @@ class Feedback(BaseModel):
 class NoteReq(BaseModel):
  title:str=Field(min_length=1,max_length=160)
  content:str=Field(min_length=1,max_length=50000)
-@app.get("/health")
+@app.post("/agents/plan")\ndef agent_plan(req:dict,uid:int=Depends(current_user)):\n task=req.get("task")\n domain=req.get("domain","research")\n if not isinstance(task,str) or not task.strip() or len(task)>12000: raise HTTPException(400,"task must be a non-empty string under 12000 characters")\n return make_plan(domain,task.strip())\n@app.post("/tools/evaluate")\ndef evaluate_answer(req:dict,uid:int=Depends(current_user)):\n answer_text=req.get("answer")\n keywords=req.get("keywords",[])\n if not isinstance(answer_text,str) or not isinstance(keywords,list) or not all(isinstance(k,str) for k in keywords): raise HTTPException(400,"answer string and keyword list required")\n return evaluate(answer_text,keywords[:50])\n@app.get("/health")
 def health(): return {"status":"ok","version":"0.4.0"}
 @app.get("/domains")
 def domains(): return {"domains":["coding","mathematics","science","research","business","cybersecurity","logic","writing"]}
