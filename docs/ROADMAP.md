@@ -1,0 +1,20 @@
+# MyAI roadmap and status
+- [x] Phase 1 synthetic dataset pipeline, validation, splits, metadata, checksum, benchmark leakage checks
+- [x] API MVP and domain routing
+- [x] Demo-mode provider and optional Ollama adapter
+- [x] Static frontend
+- [x] Basic Markdown retrieval
+- [x] User registration/login token prototype
+- [x] Conversation storage and history API
+- [x] Feedback endpoint
+- [x] Bounded arithmetic helper
+- [x] Heuristic evaluation helper
+- [ ] Authentication UX polish, token lifecycle/revocation
+- [ ] Rate limiting and account verification
+- [ ] Delete-account/data deletion workflows
+- [ ] Upload ingestion with parser isolation and quotas
+- [ ] Embeddings/vector database and grounded citations
+- [ ] Quality judge and synthetic data review
+- [ ] LoRA training, model evaluation and benchmarking
+- [ ] Abuse monitoring, deployment, backups, production security review
+- [ ] Public release
