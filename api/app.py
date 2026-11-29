@@ -99,7 +99,7 @@ def login(req:AuthReq):
  with db.connect() as c: row=c.execute("SELECT id,password_hash FROM users WHERE username=?",(req.username.lower(),)).fetchone()
  if not row or not auth.verify_password(req.password,row["password_hash"]): raise HTTPException(401,"Invalid credentials")
  return {"token":auth.token(row["id"]),"user":{"id":row["id"],"username":req.username.lower()}}
-@app.get("/conversations")
+@app.post("/logout")\ndef logout(credentials:HTTPAuthorizationCredentials|None=Depends(bearer)):\n if not credentials: raise HTTPException(401,"Bearer token required")\n payload=auth.read_token(credentials.credentials)\n if not payload: raise HTTPException(401,"Invalid token")\n db.revoke_token(payload.get("jti"),payload.get("exp",0))\n return {"status":"logged out"}\n@app.get("/conversations")
 def conversations(uid:int=Depends(current_user)): return db.get_conversations(uid)
 @app.get("/conversations/{cid}")
 def conversation(cid:int,uid:int=Depends(current_user)):
