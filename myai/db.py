@@ -7,7 +7,8 @@ def connect():
 def init_db():
  with connect() as c:
   c.executescript("""
-  CREATE TABLE IF NOT EXISTS revoked_tokens(jti TEXT PRIMARY KEY,expires_at INTEGER NOT NULL);\n  CREATE TABLE IF NOT EXISTS knowledge_chunks(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL,source_type TEXT NOT NULL,source_id INTEGER NOT NULL,source_name TEXT NOT NULL,chunk_index INTEGER NOT NULL,text TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(user_id,source_type,source_id,chunk_index),FOREIGN KEY(user_id) REFERENCES users(id));
+  CREATE TABLE IF NOT EXISTS revoked_tokens(jti TEXT PRIMARY KEY,expires_at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS knowledge_chunks(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL,source_type TEXT NOT NULL,source_id INTEGER NOT NULL,source_name TEXT NOT NULL,chunk_index INTEGER NOT NULL,text TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(user_id,source_type,source_id,chunk_index),FOREIGN KEY(user_id) REFERENCES users(id));
   CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
   CREATE TABLE IF NOT EXISTS conversations(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(user_id) REFERENCES users(id));
   CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, conversation_id INTEGER, role TEXT, content TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(conversation_id) REFERENCES conversations(id));
