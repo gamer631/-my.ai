@@ -19,3 +19,14 @@ def search_notes(query,notes,limit=3):
   if score: ranked.append((score,n))
  ranked.sort(key=lambda x:(-x[0],x[1]["id"]))
  return [{"source":"Private note: "+n["title"],"text":n["content"][:3500]} for score,n in ranked[:limit]]
+
+def search_documents(query,documents,limit=4):
+ q=tokenize(query); ranked=[]
+ for d in documents:
+  raw=d.get("content","")
+  chunks=[raw[i:i+1800] for i in range(0,len(raw),1400)]
+  for idx,chunk in enumerate(chunks):
+   score=len(q&tokenize(chunk))
+   if score: ranked.append((score,d,idx,chunk))
+ ranked.sort(key=lambda x:(-x[0],x[1]["id"],x[2]))
+ return [{"source":"Document: "+d["name"],"text":chunk[:1800]} for score,d,idx,chunk in ranked[:limit]]
