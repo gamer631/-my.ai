@@ -64,3 +64,6 @@ def replace_knowledge_chunks(uid,source_type,source_id,source_name,chunks):
 
 def get_knowledge_chunks(uid):
  with connect() as c:return [dict(r) for r in c.execute("SELECT source_type,source_id,source_name,chunk_index,text FROM knowledge_chunks WHERE user_id=? ORDER BY id",(uid,))]
+
+def clear_knowledge_index(uid):
+ with connect() as c:c.execute("DELETE FROM knowledge_chunks WHERE user_id=?",(uid,))
