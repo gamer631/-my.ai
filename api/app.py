@@ -68,7 +68,12 @@ def chat(req:ChatRequest,uid:int=Depends(current_user)):
  db.add_message(cid,"user",msg)
  category=detect(msg) if req.category=="auto" else req.category
  docs=search_knowledge(msg,category)+search_notes(msg,db.get_notes(uid))
- try: result,mode=answer(msg,category,req.history,docs)
+ # Rebuild context from persisted owner-bound messages; never trust client-supplied history.
+ stored=db.get_messages(cid)
+ history=[m for m in stored[:-1] if m.get("role") in ("user","assistant") and isinstance(m.get("content"),str)]
+ history=history[-12:]
+ history=[{"role":m["role"],"content":m["content"][:4000]} for m in history]
+ try: result,mode=answer(msg,category,history,docs)
  except Exception: logging.exception("chat request failed"); raise HTTPException(503,"AI provider failed. Check model configuration.")
  mid=db.add_message(cid,"assistant",result)
  return {"answer":result,"category":category,"mode":mode,"sources":[d["source"] for d in docs],"conversation_id":cid,"message_id":mid}
