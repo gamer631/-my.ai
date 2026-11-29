@@ -6,7 +6,7 @@ from fastapi import FastAPI,HTTPException,Depends,Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
 from pydantic import BaseModel,Field
-from myai.engine import answer
+from myai.engine import answer,stream_answer
 from myai.knowledge import search_knowledge,search_notes,search_documents
 from myai import db,auth
 from myai.tools import arithmetic
@@ -106,6 +106,33 @@ def logout(credentials:HTTPAuthorizationCredentials|None=Depends(bearer)):
  if not payload: raise HTTPException(401,"Invalid token")
  db.revoke_token(payload.get("jti"),payload.get("exp",0))
  return {"status":"logged out"}
+@app.post("/chat/stream")
+def chat_stream(req:ChatRequest,uid:int=Depends(current_user)):
+ from fastapi.responses import StreamingResponse
+ import json
+ msg=req.message.strip()
+ if not msg: raise HTTPException(400,"Message cannot be blank")
+ cid=req.conversation_id
+ if cid is not None and not db.owned(cid,uid): raise HTTPException(404,"Conversation not found")
+ if cid is None: cid=db.new_conversation(uid,msg[:100])
+ db.add_message(cid,"user",msg)
+ category=detect(msg) if req.category=="auto" else req.category
+ docs=search_knowledge(msg,category)+search_notes(msg,db.get_notes(uid))+search_documents(msg,db.get_documents(uid))
+ stored=db.get_messages(cid)
+ history=[m for m in stored[:-1] if m.get("role") in ("user","assistant") and isinstance(m.get("content"),str)][-12:]
+ history=[{"role":m["role"],"content":m["content"][:4000]} for m in history]
+ def generate():
+  collected=[]
+  try:
+   for chunk in stream_answer(msg,category,history,docs):
+    collected.append(chunk);yield "data: "+json.dumps({"chunk":chunk})+"\n\n"
+   full="".join(collected)
+   if full:db.add_message(cid,"assistant",full)
+   yield "data: "+json.dumps({"done":True,"conversation_id":cid,"category":category,"mode":os.getenv("MYAI_PROVIDER","demo")})+"\n\n"
+  except Exception:
+   logging.exception("streaming chat failed")
+   yield "data: "+json.dumps({"error":"AI provider failed during streaming"})+"\n\n"
+ return StreamingResponse(generate(),media_type="text/event-stream",headers={"Cache-Control":"no-cache","X-Accel-Buffering":"no"})
 @app.get("/conversations")
 def conversations(uid:int=Depends(current_user)): return db.get_conversations(uid)
 @app.get("/conversations/{cid}")
