@@ -11,7 +11,7 @@ def init_db():
   CREATE TABLE IF NOT EXISTS conversations(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(user_id) REFERENCES users(id));
   CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, conversation_id INTEGER, role TEXT, content TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(conversation_id) REFERENCES conversations(id));
   CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY, message_id INTEGER, rating INTEGER, note TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-  CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(user_id) REFERENCES users(id));
+  CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(user_id) REFERENCES users(id));\n  CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL,name TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id));
   """)
 def new_conversation(user_id,title):
  with connect() as c: cur=c.execute("INSERT INTO conversations(user_id,title) VALUES(?,?)",(user_id,title[:120])); return cur.lastrowid
@@ -31,3 +31,17 @@ def get_notes(uid):
  with connect() as c: return [dict(r) for r in c.execute("SELECT id,title,content FROM notes WHERE user_id=?",(uid,))]
 def delete_note(uid,nid):
  with connect() as c: return c.execute("DELETE FROM notes WHERE id=? AND user_id=?",(nid,uid)).rowcount
+
+def delete_conversation(uid,cid):
+ with connect() as c:
+  row=c.execute("SELECT id FROM conversations WHERE id=? AND user_id=?",(cid,uid)).fetchone()
+  if not row: return False
+  c.execute("DELETE FROM feedback WHERE message_id IN (SELECT id FROM messages WHERE conversation_id=?)",(cid,)); c.execute("DELETE FROM messages WHERE conversation_id=?",(cid,)); c.execute("DELETE FROM conversations WHERE id=? AND user_id=?",(cid,uid)); return True
+def add_document(uid,name,content):
+ with connect() as c: cur=c.execute("INSERT INTO documents(user_id,name,content) VALUES(?,?,?)",(uid,name,content)); return cur.lastrowid
+def list_documents(uid):
+ with connect() as c: return [dict(r) for r in c.execute("SELECT id,name,created_at FROM documents WHERE user_id=? ORDER BY id DESC",(uid,))]
+def get_documents(uid):
+ with connect() as c: return [dict(r) for r in c.execute("SELECT id,name,content FROM documents WHERE user_id=?",(uid,))]
+def delete_document(uid,did):
+ with connect() as c: return c.execute("DELETE FROM documents WHERE id=? AND user_id=?",(did,uid)).rowcount
