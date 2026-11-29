@@ -36,9 +36,9 @@ def startup():
  db.init_db()
 def current_user(credentials:HTTPAuthorizationCredentials|None=Depends(bearer)):
  if not credentials: raise HTTPException(401,"Bearer token required")
- uid=auth.read_token(credentials.credentials)
- if not uid: raise HTTPException(401,"Invalid or expired token")
- return uid
+ payload=auth.read_token_payload(credentials.credentials)
+ if not payload or db.token_revoked(payload.get("jti")): raise HTTPException(401,"Invalid or revoked token")
+ return payload["uid"]
 class AuthReq(BaseModel):
  username:str=Field(min_length=3,max_length=32,pattern=r"^[a-zA-Z0-9_.-]+$")
  password:str=Field(min_length=10,max_length=128)
