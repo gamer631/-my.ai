@@ -1,0 +1,20 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      MYAI_PROVIDER: demo
+      MYAI_SECRET: change-this-to-a-long-random-secret
+      MYAI_CORS_ORIGINS: http://127.0.0.1:5173
+    volumes:
+      - ./data:/app/data
+      - ./knowledge:/app/knowledge
+  web:
+    image: python:3.11-slim
+    working_dir: /app
+    command: python -m http.server 5173 --directory frontend
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend:/app/frontend:ro
