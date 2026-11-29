@@ -126,13 +126,27 @@ def documents(uid:int=Depends(current_user)): return db.list_documents(uid)
 async def upload_document(request:Request,uid:int=Depends(current_user)):
  name=request.headers.get("x-file-name","document.txt")
  name=name.rsplit("/",1)[-1].rsplit("\\",1)[-1]
- if not name.lower().endswith((".txt",".md")): raise HTTPException(415,"Only plain .txt and .md files supported")
+ ext=name.lower().rsplit(".",1)[-1] if "." in name else ""
+ if ext not in ("txt","md","pdf","docx"): raise HTTPException(415,"Supported formats: TXT, Markdown, PDF and DOCX")
  raw=await request.body()
- if len(raw)>100000: raise HTTPException(413,"Document limit is 100 KB")
- try: content=raw.decode("utf-8-sig")
- except UnicodeDecodeError: raise HTTPException(400,"Document must be UTF-8 text")
- if not content.strip(): raise HTTPException(400,"Empty document")
- did=db.add_document(uid,name,content); return {"id":did,"name":name,"characters":len(content)}
+ if len(raw)>2000000: raise HTTPException(413,"Document limit is 2 MB")
+ try:
+  if ext in ("txt","md"): content=raw.decode("utf-8-sig")
+  elif ext=="pdf":
+   from pypdf import PdfReader
+   import io
+   reader=PdfReader(io.BytesIO(raw))
+   if len(reader.pages)>30: raise HTTPException(413,"PDF limited to 30 pages")
+   content="\\n".join((page.extract_text() or "") for page in reader.pages)
+  else:
+   from docx import Document
+   import io
+   doc=Document(io.BytesIO(raw))
+   content="\\n".join(p.text for p in doc.paragraphs)
+ except HTTPException: raise
+ except Exception: raise HTTPException(400,"Could not parse document. Ensure it is valid and text-readable.")
+ if not content.strip(): raise HTTPException(400,"Empty document or no extractable text")
+ did=db.add_document(uid,name,content[:200000]); return {"id":did,"name":name,"characters":len(content)}
 @app.delete("/documents/{did}")
 def remove_document(did:int,uid:int=Depends(current_user)):
  if not db.delete_document(uid,did): raise HTTPException(404,"Document not found")
