@@ -1,41 +1,90 @@
-"""MyAI API MVP. Safe-by-default demo mode; real model is optional."""
+"""MyAI MVP API with account, chat history, knowledge retrieval and feedback."""
 from __future__ import annotations
-import os, re, logging
-from pathlib import Path
+import os,re,logging
 from typing import Literal
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI,HTTPException,Depends
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
+from pydantic import BaseModel,Field
 from myai.engine import answer
 from myai.knowledge import search_knowledge
+from myai import db,auth
+from myai.tools import arithmetic
 logging.basicConfig(level=logging.INFO)
-app=FastAPI(title="MyAI",version="0.2.0",description="Specialist problem-solving assistant")
-app.add_middleware(CORSMiddleware,allow_origins=os.getenv("MYAI_CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(","),allow_methods=["GET","POST"],allow_headers=["*"])
+app=FastAPI(title="MyAI",version="0.3.0",description="Specialist problem solving assistant")
+app.add_middleware(CORSMiddleware,allow_origins=os.getenv("MYAI_CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(","),allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
+bearer=HTTPBearer(auto_error=False)
+@app.on_event("startup")
+def startup(): db.init_db()
+def current_user(credentials:HTTPAuthorizationCredentials|None=Depends(bearer)):
+ if not credentials: raise HTTPException(401,"Bearer token required")
+ uid=auth.read_token(credentials.credentials)
+ if not uid: raise HTTPException(401,"Invalid or expired token")
+ return uid
+class AuthReq(BaseModel):
+ username:str=Field(min_length=3,max_length=32,pattern=r"^[a-zA-Z0-9_.-]+$")
+ password:str=Field(min_length=10,max_length=128)
 class ChatRequest(BaseModel):
  message:str=Field(min_length=1,max_length=12000)
  category:Literal["auto","coding","mathematics","science","research","business","cybersecurity","logic","writing"]="auto"
- history:list[dict]=Field(default_factory=list,max_length=20)
-class ChatResponse(BaseModel):
- answer:str
- category:str
- mode:str
- sources:list[str]=[]
+ history:list[dict]=Field(default_factory=list,max_length=12)
+ conversation_id:int|None=None
+class Feedback(BaseModel):
+ message_id:int
+ rating:Literal[1,-1]
+ note:str=Field(default="",max_length=1000)
 @app.get("/health")
-def health(): return {"status":"ok","version":"0.2.0"}
+def health(): return {"status":"ok","version":"0.3.0"}
 @app.get("/domains")
 def domains(): return {"domains":["coding","mathematics","science","research","business","cybersecurity","logic","writing"]}
-@app.post("/chat",response_model=ChatResponse)
-def chat(req:ChatRequest):
+@app.post("/register")
+def register(req:AuthReq):
+ if os.getenv("MYAI_DISABLE_REGISTER","false").lower()=="true": raise HTTPException(403,"Registration disabled")
+ try:
+  with db.connect() as c: cur=c.execute("INSERT INTO users(username,password_hash) VALUES(?,?)",(req.username.lower(),auth.hash_password(req.password))); uid=cur.lastrowid
+ except Exception: raise HTTPException(409,"Username already exists")
+ return {"token":auth.token(uid),"user":{"id":uid,"username":req.username.lower()}}
+@app.post("/login")
+def login(req:AuthReq):
+ with db.connect() as c: row=c.execute("SELECT id,password_hash FROM users WHERE username=?",(req.username.lower(),)).fetchone()
+ if not row or not auth.verify_password(req.password,row["password_hash"]): raise HTTPException(401,"Invalid credentials")
+ return {"token":auth.token(row["id"]),"user":{"id":row["id"],"username":req.username.lower()}}
+@app.get("/conversations")
+def conversations(uid:int=Depends(current_user)): return db.get_conversations(uid)
+@app.get("/conversations/{cid}")
+def conversation(cid:int,uid:int=Depends(current_user)):
+ if not db.owned(cid,uid): raise HTTPException(404,"Conversation not found")
+ return db.get_messages(cid)
+@app.post("/chat")
+def chat(req:ChatRequest,uid:int=Depends(current_user)):
  msg=req.message.strip()
  if not msg: raise HTTPException(400,"Message cannot be blank")
+ cid=req.conversation_id
+ if cid is not None and not db.owned(cid,uid): raise HTTPException(404,"Conversation not found")
+ if cid is None: cid=db.new_conversation(uid,msg[:100])
+ db.add_message(cid,"user",msg)
  category=detect(msg) if req.category=="auto" else req.category
  docs=search_knowledge(msg,category)
  try: result,mode=answer(msg,category,req.history,docs)
- except Exception: logging.exception("chat request failed"); raise HTTPException(503,"AI provider failed. Try demo mode or check provider configuration.")
- return ChatResponse(answer=result,category=category,mode=mode,sources=[d["source"] for d in docs])
+ except Exception: logging.exception("chat request failed"); raise HTTPException(503,"AI provider failed. Check model configuration.")
+ mid=db.add_message(cid,"assistant",result)
+ return {"answer":result,"category":category,"mode":mode,"sources":[d["source"] for d in docs],"conversation_id":cid,"message_id":mid}
+@app.post("/feedback")
+def feedback(req:Feedback,uid:int=Depends(current_user)):
+ with db.connect() as c:
+  row=c.execute("SELECT m.id FROM messages m JOIN conversations co ON m.conversation_id=co.id WHERE m.id=? AND co.user_id=? AND m.role='assistant'",(req.message_id,uid)).fetchone()
+  if not row: raise HTTPException(404,"Message not found")
+  c.execute("INSERT INTO feedback(message_id,rating,note) VALUES(?,?,?)",(req.message_id,req.rating,req.note))
+ return {"status":"saved"}
+@app.post("/tools/arithmetic")
+def calc(req:dict,uid:int=Depends(current_user)):
+ expr=req.get("expression")
+ if not isinstance(expr,str): raise HTTPException(400,"expression string required")
+ try: return {"result":arithmetic(expr)}
+ except Exception as e: raise HTTPException(400,str(e))
 def detect(msg):
- text=msg.lower()
- rules=[("cybersecurity",r"\b(cve|vulnerab|security|pentest|xss|sql injection|csrf|owasp)\b"),("coding",r"\b(code|python|javascript|program|debug|compiler|api|function|bug)\b"),("mathematics",r"\b(math|equation|calculate|algebra|geometry|integral|derivative|probability)\b"),("science",r"\b(science|physics|chemistry|biology|experiment|molecule|energy)\b"),("business",r"\b(business|startup|market|revenue|customer|pricing|profit)\b"),("research",r"\b(research|paper|study|citation|sources|evidence)\b")]
- for category,pattern in rules:
-  if re.search(pattern,text): return category
+ t=msg.lower()
+ rules=[("cybersecurity",r"\b(cve|vulnerab|security|pentest|xss|sql injection|csrf|owasp)\b"),("coding",r"\b(code|python|javascript|program|debug|api|function|bug)\b"),("mathematics",r"\b(math|equation|calculate|algebra|geometry|integral|derivative|probability)\b"),("science",r"\b(science|physics|chemistry|biology|experiment|molecule|energy)\b"),("business",r"\b(business|startup|market|revenue|customer|pricing|profit)\b"),("research",r"\b(research|paper|study|citation|sources|evidence)\b")]
+ for c,p in rules:
+  if re.search(p,t): return c
  return "research"
