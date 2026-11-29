@@ -1,0 +1,24 @@
+"""SQLite persistence: users, conversations, messages, usage."""
+import sqlite3, os
+from pathlib import Path
+DB=Path(os.getenv("MYAI_DB_PATH",str(Path(__file__).resolve().parents[1]/"data"/"myai.sqlite3")))
+def connect():
+ DB.parent.mkdir(parents=True,exist_ok=True); c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
+def init_db():
+ with connect() as c:
+  c.executescript("""
+  CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE TABLE IF NOT EXISTS conversations(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(user_id) REFERENCES users(id));
+  CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, conversation_id INTEGER, role TEXT, content TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(conversation_id) REFERENCES conversations(id));
+  CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY, message_id INTEGER, rating INTEGER, note TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  """)
+def new_conversation(user_id,title):
+ with connect() as c: cur=c.execute("INSERT INTO conversations(user_id,title) VALUES(?,?)",(user_id,title[:120])); return cur.lastrowid
+def add_message(cid,role,content):
+ with connect() as c: cur=c.execute("INSERT INTO messages(conversation_id,role,content) VALUES(?,?,?)",(cid,role,content)); return cur.lastrowid
+def get_conversations(uid):
+ with connect() as c: return [dict(r) for r in c.execute("SELECT id,title,created_at FROM conversations WHERE user_id=? ORDER BY id DESC LIMIT 100",(uid,))]
+def get_messages(cid):
+ with connect() as c: return [dict(r) for r in c.execute("SELECT role,content,created_at FROM messages WHERE conversation_id=? ORDER BY id",(cid,))]
+def owned(cid,uid):
+ with connect() as c: return c.execute("SELECT 1 FROM conversations WHERE id=? AND user_id=?",(cid,uid)).fetchone() is not None
