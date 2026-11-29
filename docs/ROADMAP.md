@@ -6,16 +6,16 @@
 - [x] Basic Markdown lexical retrieval
 - [x] Registration and token prototype
 - [x] SQLite conversation history and feedback
-- [x] Restricted arithmetic helper
-- [x] Evaluation checks and user-scoped notes
+- [x] Restricted arithmetic helper and tests
+- [x] Evaluation checks and user-scoped private notes
 - [x] Docker development setup
-- [x] Arithmetic parser bounds and tests
-- [x] Security threat model documentation
-- [ ] Conversation history UI / management
-- [ ] Document upload processing with safe formats, isolation and quotas
-- [ ] Token revocation/refresh and account management
+- [x] Arithmetic parser bounds and security documentation
+- [x] User-owned document storage (plain TXT/Markdown, bounded) and lexical chunk retrieval
+- [x] Chat list, reopen and owner-scoped deletion endpoints/UI
+- [ ] Conversation title improvements, token revocation and account management
 - [ ] Rate limiting, verification and deletion workflow
 - [ ] Embeddings, vector search and robust grounding
+- [ ] PDF/DOCX ingestion in isolated parsers
 - [ ] Evaluator and expert-review pipeline
 - [ ] LoRA fine tuning and evaluation benchmarks
 - [ ] Tool orchestration, monitoring and safety policy
