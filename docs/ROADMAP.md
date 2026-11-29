@@ -18,5 +18,6 @@
 - [ ] PDF/DOCX ingestion in isolated parsers
 - [ ] Evaluator and expert-review pipeline
 - [ ] LoRA fine tuning and evaluation benchmarks
-- [x] Structured domain task planning helpers and heuristic evaluation API\n- [ ] Tool orchestration, monitoring and safety policy
+- [x] Structured domain task planning helpers and heuristic evaluation API
+- [ ] Tool orchestration, monitoring and safety policy
 - [ ] Production deployment, incident response and privacy review
