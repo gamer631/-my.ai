@@ -13,7 +13,7 @@
 - [x] User-owned document storage (plain TXT/Markdown, bounded) and lexical chunk retrieval
 - [x] Chat list, reopen and owner-scoped deletion endpoints/UI
 - [ ] Conversation title improvements, token revocation and account management
-- [ ] Rate limiting, verification and deletion workflow
+- [x] Basic in-memory per-IP API rate limiting (120 requests/minute; single-process only)\n- [x] Production-mode secret validation\n- [ ] Verification and deletion workflow
 - [x] Experimental hashed token/phrase vector ranking blended with lexical retrieval (not pretrained embeddings)
 - [x] Bounded PDF/DOCX text ingestion (2 MB upload, 30-page PDF cap)
 - [ ] Evaluator and expert-review pipeline
