@@ -36,3 +36,10 @@ def search_documents(query,documents,limit=4):
   for idx,chunk in enumerate(chunks):
    items.append({"source":"Document: "+d["name"]+" (chunk "+str(idx+1)+")","text":chunk[:1800]})
  return _rank(query,items,limit)
+
+
+def persistent_search(query,uid,limit=5):
+ from myai import db
+ items=db.get_knowledge_chunks(uid)
+ mapped=[{"source":f"{i['source_type'].capitalize()}: {i['source_name']} (chunk {i['chunk_index']+1})","text":i["text"]} for i in items]
+ return _rank(query,mapped,limit)
