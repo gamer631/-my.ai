@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
 from pydantic import BaseModel,Field
 from myai.engine import answer,stream_answer
-from myai.knowledge import search_knowledge,search_notes,search_documents
+from myai.knowledge import search_knowledge,search_notes,search_documents,persistent_search
 from myai import db,auth
 from myai.tools import arithmetic
 from myai.agents import plan as make_plan
@@ -117,7 +117,7 @@ def chat_stream(req:ChatRequest,uid:int=Depends(current_user)):
  if cid is None: cid=db.new_conversation(uid,msg[:100])
  db.add_message(cid,"user",msg)
  category=detect(msg) if req.category=="auto" else req.category
- docs=search_knowledge(msg,category)+search_notes(msg,db.get_notes(uid))+search_documents(msg,db.get_documents(uid))
+ docs=search_knowledge(msg,category)+search_notes(msg,db.get_notes(uid))+search_documents(msg,db.get_documents(uid))+persistent_search(msg,uid)
  stored=db.get_messages(cid)
  history=[m for m in stored[:-1] if m.get("role") in ("user","assistant") and isinstance(m.get("content"),str)][-12:]
  history=[{"role":m["role"],"content":m["content"][:4000]} for m in history]
@@ -158,7 +158,7 @@ def chat(req:ChatRequest,uid:int=Depends(current_user)):
  except Exception: logging.exception("chat request failed"); raise HTTPException(503,"AI provider failed. Check model configuration.")
  mid=db.add_message(cid,"assistant",result)
  return {"answer":result,"category":category,"mode":mode,"sources":[d["source"] for d in docs],"conversation_id":cid,"message_id":mid}
-@app.get("/notes")
+@app.post("/knowledge/index")\ndef index_private_knowledge(uid:int=Depends(current_user)):\n chunks=[]\n for n in db.get_notes(uid):\n  raw=n["content"]; pieces=[raw[i:i+1800] for i in range(0,len(raw),1400)] or [""]\n  db.replace_knowledge_chunks(uid,"note",n["id"],n["title"],pieces); chunks.extend(pieces)\n for d in db.get_documents(uid):\n  raw=d["content"]; pieces=[raw[i:i+1800] for i in range(0,len(raw),1400)] or [""]\n  db.replace_knowledge_chunks(uid,"document",d["id"],d["name"],pieces); chunks.extend(pieces)\n return {"indexed_chunks":len(chunks),"status":"indexed"}\n\n@app.get("/notes")
 def notes(uid:int=Depends(current_user)): return db.list_notes(uid)
 @app.post("/notes")
 def create_note(req:NoteReq,uid:int=Depends(current_user)):
