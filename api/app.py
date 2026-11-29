@@ -1,6 +1,6 @@
 """MyAI API with account auth, chats, private notes and feedback."""
 from __future__ import annotations
-import os,re,logging
+import os,re,logging,time
 from typing import Literal
 from fastapi import FastAPI,HTTPException,Depends,Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,6 +12,7 @@ from myai import db,auth
 from myai.tools import arithmetic
 from myai.agents import plan as make_plan
 from myai.evaluation import evaluate
+from myai.research import search as web_search
 logging.basicConfig(level=logging.INFO)
 app=FastAPI(title="MyAI",version="0.4.0",description="Specialist problem solving assistant")
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("MYAI_CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(","),allow_methods=["GET","POST","DELETE"],allow_headers=["Authorization","Content-Type"])
@@ -50,6 +51,14 @@ def evaluate_answer(req:dict,uid:int=Depends(current_user)):
  keywords=req.get("keywords",[])
  if not isinstance(answer_text,str) or not isinstance(keywords,list) or not all(isinstance(k,str) for k in keywords): raise HTTPException(400,"answer string and keyword list required")
  return evaluate(answer_text,keywords[:50])
+@app.post("/research/search")
+def research_search(req:dict,uid:int=Depends(current_user)):
+ query=req.get("query")
+ if not isinstance(query,str): raise HTTPException(400,"query string required")
+ try: return {"results":web_search(query)}
+ except RuntimeError as e: raise HTTPException(503,str(e))
+ except ValueError as e: raise HTTPException(400,str(e))
+ except Exception: logging.exception("research provider error"); raise HTTPException(502,"Search provider request failed")
 @app.get("/health")
 def health(): return {"status":"ok","version":"0.4.0"}
 @app.get("/domains")
