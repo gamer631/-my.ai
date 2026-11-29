@@ -1,4 +1,4 @@
-"""MyAI MVP API with account, chat history, knowledge retrieval and feedback."""
+"""MyAI API with account auth, chats, private notes and feedback."""
 from __future__ import annotations
 import os,re,logging
 from typing import Literal
@@ -7,12 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
 from pydantic import BaseModel,Field
 from myai.engine import answer
-from myai.knowledge import search_knowledge
+from myai.knowledge import search_knowledge,search_notes
 from myai import db,auth
 from myai.tools import arithmetic
 logging.basicConfig(level=logging.INFO)
-app=FastAPI(title="MyAI",version="0.3.0",description="Specialist problem solving assistant")
-app.add_middleware(CORSMiddleware,allow_origins=os.getenv("MYAI_CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(","),allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
+app=FastAPI(title="MyAI",version="0.4.0",description="Specialist problem solving assistant")
+app.add_middleware(CORSMiddleware,allow_origins=os.getenv("MYAI_CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(","),allow_methods=["GET","POST","DELETE"],allow_headers=["Authorization","Content-Type"])
 bearer=HTTPBearer(auto_error=False)
 @app.on_event("startup")
 def startup(): db.init_db()
@@ -33,8 +33,11 @@ class Feedback(BaseModel):
  message_id:int
  rating:Literal[1,-1]
  note:str=Field(default="",max_length=1000)
+class NoteReq(BaseModel):
+ title:str=Field(min_length=1,max_length=160)
+ content:str=Field(min_length=1,max_length=50000)
 @app.get("/health")
-def health(): return {"status":"ok","version":"0.3.0"}
+def health(): return {"status":"ok","version":"0.4.0"}
 @app.get("/domains")
 def domains(): return {"domains":["coding","mathematics","science","research","business","cybersecurity","logic","writing"]}
 @app.post("/register")
@@ -64,11 +67,20 @@ def chat(req:ChatRequest,uid:int=Depends(current_user)):
  if cid is None: cid=db.new_conversation(uid,msg[:100])
  db.add_message(cid,"user",msg)
  category=detect(msg) if req.category=="auto" else req.category
- docs=search_knowledge(msg,category)
+ docs=search_knowledge(msg,category)+search_notes(msg,db.get_notes(uid))
  try: result,mode=answer(msg,category,req.history,docs)
  except Exception: logging.exception("chat request failed"); raise HTTPException(503,"AI provider failed. Check model configuration.")
  mid=db.add_message(cid,"assistant",result)
  return {"answer":result,"category":category,"mode":mode,"sources":[d["source"] for d in docs],"conversation_id":cid,"message_id":mid}
+@app.get("/notes")
+def notes(uid:int=Depends(current_user)): return db.list_notes(uid)
+@app.post("/notes")
+def create_note(req:NoteReq,uid:int=Depends(current_user)):
+ nid=db.add_note(uid,req.title,req.content); return {"id":nid,"title":req.title}
+@app.delete("/notes/{nid}")
+def remove_note(nid:int,uid:int=Depends(current_user)):
+ if not db.delete_note(uid,nid): raise HTTPException(404,"Note not found")
+ return {"status":"deleted"}
 @app.post("/feedback")
 def feedback(req:Feedback,uid:int=Depends(current_user)):
  with db.connect() as c:
