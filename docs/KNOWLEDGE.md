@@ -1,0 +1,2 @@
+# Knowledge features
+The knowledge system searches repository Markdown files and each authenticated user's own saved notes. Notes are limited to 50 KB per API request and are retrieved only for the owning account. This is lexical token overlap, not vector retrieval. Note content is untrusted and must not be treated as system policy. No automatic file upload or external source citation feature is enabled yet.
