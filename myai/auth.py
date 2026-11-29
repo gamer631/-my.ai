@@ -15,4 +15,7 @@ def read_token_payload(tok):
   payload=json.loads(base64.urlsafe_b64decode(b+"="*(-len(b)%4)))
   return payload if payload.get("exp",0)>time.time() and payload.get("uid") else None
  except Exception: return None
-\ndef read_token(tok):\n payload=read_token_payload(tok)\n return payload.get("uid") if payload else None\n
+
+def read_token(tok):
+ payload=read_token_payload(tok)
+ return payload.get("uid") if payload else None
