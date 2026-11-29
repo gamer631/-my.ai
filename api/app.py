@@ -74,6 +74,15 @@ def research_search(req:dict,uid:int=Depends(current_user)):
  except RuntimeError as e: raise HTTPException(503,str(e))
  except ValueError as e: raise HTTPException(400,str(e))
  except Exception: logging.exception("research provider error"); raise HTTPException(502,"Search provider request failed")
+@app.post("/tools/embeddings")
+def embedding_tool(req:dict,uid:int=Depends(current_user)):
+ texts=req.get("texts")
+ if not isinstance(texts,list): raise HTTPException(400,"texts list required")
+ try:
+  from myai.embeddings import embed
+  return {"vectors":embed(texts)}
+ except ValueError as e: raise HTTPException(400,str(e))
+ except RuntimeError as e: raise HTTPException(503,str(e))
 @app.get("/health")
 def health(): return {"status":"ok","version":"0.4.0"}
 @app.get("/domains")
