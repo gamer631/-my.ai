@@ -5,11 +5,13 @@
 - [x] Responsive static frontend
 - [x] Basic Markdown lexical retrieval
 - [x] Registration and token prototype
-- [x] SQLite conversation history
-- [x] Feedback endpoint
+- [x] SQLite conversation history and feedback
 - [x] Restricted arithmetic helper
-- [x] Evaluation checks
-- [x] User-scoped private notes and lexical retrieval
+- [x] Evaluation checks and user-scoped notes
+- [x] Docker development setup
+- [x] Arithmetic parser bounds and tests
+- [x] Security threat model documentation
+- [ ] Conversation history UI / management
 - [ ] Document upload processing with safe formats, isolation and quotas
 - [ ] Token revocation/refresh and account management
 - [ ] Rate limiting, verification and deletion workflow
