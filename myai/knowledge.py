@@ -1,6 +1,7 @@
 """Retrieval helpers for local knowledge and owner-scoped private content."""
 from pathlib import Path
 import math,re
+from myai.vector import vectorize,cosine
 ROOT=Path(__file__).resolve().parents[1]; STORE=ROOT/"knowledge"
 STOP=set("the and for with this that from into about your have has are was were will would can could should how what when where who why use using used".split())
 def tokenize(text): return set(re.findall(r"[a-z0-9_]{2,}",text.lower()))-STOP
@@ -8,9 +9,13 @@ def _rank(query,items,limit):
  q=tokenize(query)
  if not q:return []
  scored=[]
+ qv=vectorize(query)
  for item in items:
   tokens=tokenize(item["text"]); overlap=q&tokens
-  if overlap: scored.append((len(overlap)/(len(q)*len(tokens))**.5,item))
+  lexical=len(overlap)/(len(q)*len(tokens))**.5 if overlap else 0
+  vector_score=cosine(qv,vectorize(item["text"]))
+  score=.65*lexical+.35*vector_score
+  if score>0: scored.append((score,item))
  scored.sort(key=lambda x:(-x[0],x[1].get("source","")))
  return [item for score,item in scored[:limit]]
 def search_knowledge(query,category,limit=4):
