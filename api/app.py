@@ -158,7 +158,7 @@ def chat(req:ChatRequest,uid:int=Depends(current_user)):
  except Exception: logging.exception("chat request failed"); raise HTTPException(503,"AI provider failed. Check model configuration.")
  mid=db.add_message(cid,"assistant",result)
  return {"answer":result,"category":category,"mode":mode,"sources":[d["source"] for d in docs],"conversation_id":cid,"message_id":mid}
-@app.post("/knowledge/index")\ndef index_private_knowledge(uid:int=Depends(current_user)):\n chunks=[]\n for n in db.get_notes(uid):\n  raw=n["content"]; pieces=[raw[i:i+1800] for i in range(0,len(raw),1400)] or [""]\n  db.replace_knowledge_chunks(uid,"note",n["id"],n["title"],pieces); chunks.extend(pieces)\n for d in db.get_documents(uid):\n  raw=d["content"]; pieces=[raw[i:i+1800] for i in range(0,len(raw),1400)] or [""]\n  db.replace_knowledge_chunks(uid,"document",d["id"],d["name"],pieces); chunks.extend(pieces)\n return {"indexed_chunks":len(chunks),"status":"indexed"}\n\n@app.get("/notes")
+@app.post("/knowledge/index")\ndef index_private_knowledge(uid:int=Depends(current_user)):\n db.clear_knowledge_index(uid)\n chunks=[]\n for n in db.get_notes(uid):\n  raw=n["content"]; pieces=[raw[i:i+1800] for i in range(0,len(raw),1400)] or [""]\n  db.replace_knowledge_chunks(uid,"note",n["id"],n["title"],pieces); chunks.extend(pieces)\n for d in db.get_documents(uid):\n  raw=d["content"]; pieces=[raw[i:i+1800] for i in range(0,len(raw),1400)] or [""]\n  db.replace_knowledge_chunks(uid,"document",d["id"],d["name"],pieces); chunks.extend(pieces)\n return {"indexed_chunks":len(chunks),"status":"indexed"}\n\n@app.get("/notes")
 def notes(uid:int=Depends(current_user)): return db.list_notes(uid)
 @app.post("/notes")
 def create_note(req:NoteReq,uid:int=Depends(current_user)):
