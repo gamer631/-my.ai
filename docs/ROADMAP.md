@@ -20,4 +20,6 @@
 - [ ] LoRA fine tuning and evaluation benchmarks
 - [x] Structured domain task planning helpers and heuristic evaluation API
 - [ ] Tool orchestration, monitoring and safety policy
+- [x] Optional Brave Search provider module (API wiring pending)
+- [ ] Rate limiting and production-secret guard API integration
 - [ ] Production deployment, incident response and privacy review
