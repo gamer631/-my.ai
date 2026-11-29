@@ -1,20 +1,20 @@
-# MyAI roadmap and status
-- [x] Phase 1 synthetic dataset pipeline, validation, splits, metadata, checksum, benchmark leakage checks
-- [x] API MVP and domain routing
-- [x] Demo-mode provider and optional Ollama adapter
-- [x] Static frontend
-- [x] Basic Markdown retrieval
-- [x] User registration/login token prototype
-- [x] Conversation storage and history API
+# MyAI roadmap
+- [x] Dataset pipeline, splits, benchmark leakage safeguards
+- [x] FastAPI API and domain routing
+- [x] Demo mode and Ollama adapter
+- [x] Responsive static frontend
+- [x] Basic Markdown lexical retrieval
+- [x] Registration and token prototype
+- [x] SQLite conversation history
 - [x] Feedback endpoint
-- [x] Bounded arithmetic helper
-- [x] Heuristic evaluation helper
-- [ ] Authentication UX polish, token lifecycle/revocation
-- [ ] Rate limiting and account verification
-- [ ] Delete-account/data deletion workflows
-- [ ] Upload ingestion with parser isolation and quotas
-- [ ] Embeddings/vector database and grounded citations
-- [ ] Quality judge and synthetic data review
-- [ ] LoRA training, model evaluation and benchmarking
-- [ ] Abuse monitoring, deployment, backups, production security review
-- [ ] Public release
+- [x] Restricted arithmetic helper
+- [x] Evaluation checks
+- [x] User-scoped private notes and lexical retrieval
+- [ ] Document upload processing with safe formats, isolation and quotas
+- [ ] Token revocation/refresh and account management
+- [ ] Rate limiting, verification and deletion workflow
+- [ ] Embeddings, vector search and robust grounding
+- [ ] Evaluator and expert-review pipeline
+- [ ] LoRA fine tuning and evaluation benchmarks
+- [ ] Tool orchestration, monitoring and safety policy
+- [ ] Production deployment, incident response and privacy review
