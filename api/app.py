@@ -2,12 +2,12 @@
 from __future__ import annotations
 import os,re,logging
 from typing import Literal
-from fastapi import FastAPI,HTTPException,Depends
+from fastapi import FastAPI,HTTPException,Depends,Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
 from pydantic import BaseModel,Field
 from myai.engine import answer
-from myai.knowledge import search_knowledge,search_notes
+from myai.knowledge import search_knowledge,search_notes,search_documents
 from myai import db,auth
 from myai.tools import arithmetic
 logging.basicConfig(level=logging.INFO)
@@ -67,7 +67,7 @@ def chat(req:ChatRequest,uid:int=Depends(current_user)):
  if cid is None: cid=db.new_conversation(uid,msg[:100])
  db.add_message(cid,"user",msg)
  category=detect(msg) if req.category=="auto" else req.category
- docs=search_knowledge(msg,category)+search_notes(msg,db.get_notes(uid))
+ docs=search_knowledge(msg,category)+search_notes(msg,db.get_notes(uid))+search_documents(msg,db.get_documents(uid))
  # Rebuild context from persisted owner-bound messages; never trust client-supplied history.
  stored=db.get_messages(cid)
  history=[m for m in stored[:-1] if m.get("role") in ("user","assistant") and isinstance(m.get("content"),str)]
@@ -105,3 +105,25 @@ def detect(msg):
  for c,p in rules:
   if re.search(p,t): return c
  return "research"
+
+@app.get("/documents")
+def documents(uid:int=Depends(current_user)): return db.list_documents(uid)
+@app.post("/documents")
+async def upload_document(request:Request,uid:int=Depends(current_user)):
+ name=request.headers.get("x-file-name","document.txt")
+ name=name.rsplit("/",1)[-1].rsplit("\\",1)[-1]
+ if not name.lower().endswith((".txt",".md")): raise HTTPException(415,"Only plain .txt and .md files supported")
+ raw=await request.body()
+ if len(raw)>100000: raise HTTPException(413,"Document limit is 100 KB")
+ try: content=raw.decode("utf-8-sig")
+ except UnicodeDecodeError: raise HTTPException(400,"Document must be UTF-8 text")
+ if not content.strip(): raise HTTPException(400,"Empty document")
+ did=db.add_document(uid,name,content); return {"id":did,"name":name,"characters":len(content)}
+@app.delete("/documents/{did}")
+def remove_document(did:int,uid:int=Depends(current_user)):
+ if not db.delete_document(uid,did): raise HTTPException(404,"Document not found")
+ return {"status":"deleted"}
+@app.delete("/conversations/{cid}")
+def delete_conversation(cid:int,uid:int=Depends(current_user)):
+ if not db.delete_conversation(uid,cid): raise HTTPException(404,"Conversation not found")
+ return {"status":"deleted"}
