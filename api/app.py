@@ -17,8 +17,23 @@ logging.basicConfig(level=logging.INFO)
 app=FastAPI(title="MyAI",version="0.4.0",description="Specialist problem solving assistant")
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("MYAI_CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(","),allow_methods=["GET","POST","DELETE"],allow_headers=["Authorization","Content-Type"])
 bearer=HTTPBearer(auto_error=False)
+_requests_by_ip={}
+@app.middleware("http")
+async def rate_limit(request:Request,call_next):
+ ip=request.client.host if request.client else "unknown"
+ now=time.time(); previous=[t for t in _requests_by_ip.get(ip,[]) if now-t<60]
+ if len(previous)>=120:
+  from fastapi.responses import JSONResponse
+  return JSONResponse({"detail":"Rate limit exceeded"},status_code=429)
+ previous.append(now); _requests_by_ip[ip]=previous
+ return await call_next(request)
 @app.on_event("startup")
-def startup(): db.init_db()
+def startup():
+ if os.getenv("MYAI_ENV","development").lower()=="production":
+  secret=os.getenv("MYAI_SECRET","")
+  if len(secret)<32 or secret=="development-only-change-this-secret":
+   raise RuntimeError("Production requires MYAI_SECRET of at least 32 characters")
+ db.init_db()
 def current_user(credentials:HTTPAuthorizationCredentials|None=Depends(bearer)):
  if not credentials: raise HTTPException(401,"Bearer token required")
  uid=auth.read_token(credentials.credentials)
