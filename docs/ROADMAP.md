@@ -14,8 +14,8 @@
 - [x] Chat list, reopen and owner-scoped deletion endpoints/UI
 - [ ] Conversation title improvements, token revocation and account management
 - [ ] Rate limiting, verification and deletion workflow
-- [ ] Embeddings, vector search and robust grounding
-- [ ] PDF/DOCX ingestion in isolated parsers
+- [x] Experimental hashed token/phrase vector ranking blended with lexical retrieval (not pretrained embeddings)
+- [x] Bounded PDF/DOCX text ingestion (2 MB upload, 30-page PDF cap)
 - [ ] Evaluator and expert-review pipeline
 - [ ] LoRA fine tuning and evaluation benchmarks
 - [x] Structured domain task planning helpers and heuristic evaluation API
