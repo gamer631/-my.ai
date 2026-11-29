@@ -25,3 +25,5 @@
 - [ ] Production deployment, incident response and privacy review
 
 - [x] Streaming API and frontend incremental display (basic)
+
+- [x] Persistent owner-scoped knowledge chunk indexing and retrieval endpoint (hashed-vector + lexical ranking; no external embedding required)
