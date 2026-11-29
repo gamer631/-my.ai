@@ -18,3 +18,8 @@ Development/local MVP only. Do not expose it publicly or use sensitive data befo
 3. Independent review of authentication, ownership isolation, privacy and logging.
 4. HTTPS, strict origins, backups and deletion/retention policy.
 5. Sandboxed execution if ever added; separate unprivileged process and quotas.
+
+
+## Token logout and revocation
+
+Tokens now include a unique identifier (JTI), and authenticated logout records its expiry in SQLite. The database checks revocation during authenticated requests. Revocation records are retained until expiration; use the pruning helper periodically. This prototype still needs production deployment hardening and review.
