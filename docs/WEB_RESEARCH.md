@@ -1,0 +1,2 @@
+# Optional web research
+Configure BRAVE_SEARCH_API_KEY to enable authenticated Brave Search via the /research/search endpoint. Without a key the feature remains disabled. Requests use bounded queries, a 10-second timeout, and up to five results. Search snippets and pages should be treated as untrusted. This endpoint returns links/snippets only; it does not automatically browse or summarize full pages. Keep the key server-side and never expose it in frontend code.
