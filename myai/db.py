@@ -7,7 +7,7 @@ def connect():
 def init_db():
  with connect() as c:
   c.executescript("""
-  CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  CREATE TABLE IF NOT EXISTS revoked_tokens(jti TEXT PRIMARY KEY,expires_at INTEGER NOT NULL);\n  CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
   CREATE TABLE IF NOT EXISTS conversations(id INTEGER PRIMARY KEY, user_id INTEGER, title TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(user_id) REFERENCES users(id));
   CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, conversation_id INTEGER, role TEXT, content TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(conversation_id) REFERENCES conversations(id));
   CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY, message_id INTEGER, rating INTEGER, note TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -45,3 +45,12 @@ def get_documents(uid):
  with connect() as c: return [dict(r) for r in c.execute("SELECT id,name,content FROM documents WHERE user_id=?",(uid,))]
 def delete_document(uid,did):
  with connect() as c: return c.execute("DELETE FROM documents WHERE id=? AND user_id=?",(did,uid)).rowcount
+
+def revoke_token(jti,expires_at):
+ if not jti:return
+ with connect() as c: c.execute("INSERT OR REPLACE INTO revoked_tokens(jti,expires_at) VALUES(?,?)",(jti,int(expires_at)))
+def token_revoked(jti):
+ if not jti:return False
+ with connect() as c: return c.execute("SELECT 1 FROM revoked_tokens WHERE jti=? AND expires_at>strftime('%s','now')",(jti,)).fetchone() is not None
+def prune_revoked_tokens():
+ with connect() as c: c.execute("DELETE FROM revoked_tokens WHERE expires_at<=strftime('%s','now')")
