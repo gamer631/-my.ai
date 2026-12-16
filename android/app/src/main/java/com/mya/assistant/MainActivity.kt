@@ -137,7 +137,7 @@ class MainActivity : ComponentActivity() {
         recognizer.startListening(intent)
     }
 
-    private fun speak(message: String, languageTag: String) {
+    private fun speak(message: String, languageTag: String = Locale.getDefault().toLanguageTag()) {
         val locale = Locale.forLanguageTag(languageTag)
         val result = tts?.setLanguage(locale)
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
