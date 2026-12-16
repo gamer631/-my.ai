@@ -15,11 +15,8 @@ object MyAiApi {
             throw IllegalArgumentException("Enter a valid server URL.")
         }
         val host = parsed.host.lowercase()
-        val privateHttpHost = host == "localhost" || host == "127.0.0.1" || host == "10.0.2.2" ||
-            host.startsWith("10.") || host.startsWith("192.168.") ||
-            Regex("172\\.(1[6-9]|2[0-9]|3[01])\\..+").matches(host)
-        require(parsed.protocol == "https" || (parsed.protocol == "http" && privateHttpHost)) {
-            "Use HTTPS for public servers. HTTP is allowed only for local/private development hosts."
+        require(parsed.protocol == "https") {
+            "Use an HTTPS URL for the MyAI server."
         }
         return URL("$base$path")
     }
