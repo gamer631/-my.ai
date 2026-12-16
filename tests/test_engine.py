@@ -50,8 +50,8 @@ def test_openai_stream_parses_server_sent_events(monkeypatch):
   def __enter__(self): return self
   def __exit__(self,*args): return False
   def __iter__(self):
-   yield b'data: {"choices":[{"delta":{"content":"Hello"}}]}\\n'
-   yield b'data: {"choices":[{"delta":{"content":" world"}}]}\\n'
-   yield b'data: [DONE]\\n'
+   yield b'data: {"choices":[{"delta":{"content":"Hello"}}]}\n'
+   yield b'data: {"choices":[{"delta":{"content":" world"}}]}\n'
+   yield b'data: [DONE]\n'
  monkeypatch.setattr(engine.urllib.request,"urlopen",lambda req,timeout:Response())
  assert "".join(engine.stream_answer("question","research",[],[]))=="Hello world"
