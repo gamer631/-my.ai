@@ -11,13 +11,14 @@ import java.net.URL
 object MyAiApi {
     private fun endpoint(baseUrl: String, path: String): URL {
         val base = baseUrl.trim().trimEnd('/')
-        require(base.startsWith("https://") || base.startsWith("http://127.0.0.1") ||
-            base.startsWith("http://localhost") || base.startsWith("http://10.0.2.2") ||
-            base.startsWith("http://192.168.") || base.startsWith("http://10.") ||
-            base.startsWith("http://172.16.") || base.startsWith("http://172.17.") ||
-            base.startsWith("http://172.18.") || base.startsWith("http://172.19.") ||
-            base.startsWith("http://172.2") || base.startsWith("http://172.30.") ||
-            base.startsWith("http://172.31.")) {
+        val parsed = try { URL(base) } catch (_: Exception) {
+            throw IllegalArgumentException("Enter a valid server URL.")
+        }
+        val host = parsed.host.lowercase()
+        val privateHttpHost = host == "localhost" || host == "127.0.0.1" || host == "10.0.2.2" ||
+            host.startsWith("10.") || host.startsWith("192.168.") ||
+            Regex("172\\.(1[6-9]|2[0-9]|3[01])\\..+").matches(host)
+        require(parsed.protocol == "https" || (parsed.protocol == "http" && privateHttpHost)) {
             "Use HTTPS for public servers. HTTP is allowed only for local/private development hosts."
         }
         return URL("$base$path")
