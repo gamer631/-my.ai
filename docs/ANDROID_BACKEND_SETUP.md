@@ -16,7 +16,7 @@ python -m uvicorn api.app:app --host 0.0.0.0 --port 8000
 
 On Windows PowerShell, set the variables with `$env:MYAI_SECRET`, `$env:MYAI_ENV`, and `$env:MYAI_PROVIDER` before starting Uvicorn.
 
-For a physical Android phone on the same Wi-Fi, use the computer's private LAN address, for example `http://192.168.1.20:8000`. Do not use `localhost` on the phone: that points to the phone itself. Private-network HTTP is allowed by the app for development only.
+For a physical Android phone, expose the development server through a trusted HTTPS development tunnel or reverse proxy and enter that HTTPS URL in the app. The Android client deliberately rejects plain HTTP, including private LAN URLs. Do not expose the development server directly to the public internet.
 
 ## 2. Configure a real model
 
