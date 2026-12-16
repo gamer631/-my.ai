@@ -46,9 +46,9 @@ class MainActivity : ComponentActivity() {
         setContent { AssistantScreen(::startListening, ::speak, ::handleCommand) }
     }
 
-    private fun startListening(onResult: (String) -> Unit, onError: (String) -> Unit) {
+    private fun startListening(onResult: (String) -> Unit, reportError: (String) -> Unit) {
         val recognizer = speechRecognizer ?: run {
-            onError("Speech recognition is unavailable on this device.")
+            reportError("Speech recognition is unavailable on this device.")
             return
         }
         recognizer.setRecognitionListener(object : RecognitionListener {
@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
             override fun onError(error: Int) { onError("Couldn't recognize speech. Try again or type your command.") }
             override fun onResults(results: Bundle?) {
                 val result = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (result.isNullOrBlank()) onError("No speech detected.") else onResult(result)
+                if (result.isNullOrBlank()) reportError("No speech detected.") else onResult(result)
             }
             override fun onPartialResults(partialResults: Bundle?) = Unit
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
