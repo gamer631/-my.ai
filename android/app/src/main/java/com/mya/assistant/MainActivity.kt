@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         setContent { AssistantScreen(::startListening, ::speak, ::handleCommand) }
     }
 
-    private fun startListening(onResult: (String) -> Unit, reportError: (String) -> Unit) {
+    private fun startListening(languageTag: String, onResult: (String) -> Unit, reportError: (String) -> Unit) {
         val recognizer = speechRecognizer ?: run {
             reportError("Speech recognition is unavailable on this device.")
             return
@@ -67,8 +67,8 @@ class MainActivity : ComponentActivity() {
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ne-NP")
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ne-NP")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         }
         recognizer.startListening(intent)
@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AssistantScreen(
-    startListening: ((String) -> Unit, (String) -> Unit) -> Unit,
+    startListening: (String, (String) -> Unit, (String) -> Unit) -> Unit,
     speak: (String) -> Unit,
     execute: (AssistantCommand, (String) -> Unit) -> Unit
 ) {
@@ -112,12 +112,13 @@ private fun AssistantScreen(
     var input by remember { mutableStateOf("") }
     var listening by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("SYSTEM ONLINE • READY") }
+    var languageTag by remember { mutableStateOf("ne-NP") }
     val messages = remember { mutableStateListOf("MyAI" to "Namaste. I'm ready. Speak or type a command.") }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             listening = true
             status = "LISTENING • SPEAK NOW"
-            startListening({ result ->
+            startListening(languageTag, { result ->
                 listening = false
                 status = "SYSTEM ONLINE • READY"
                 messages.add("You" to result)
@@ -165,6 +166,10 @@ private fun AssistantScreen(
                 }
             }
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { languageTag = "ne-NP" }) { Text("नेपाली", color = if (languageTag == "ne-NP") Color(0xFF67E8F9) else Color(0xFF91A4BD)) }
+            TextButton(onClick = { languageTag = "en-US" }) { Text("ENGLISH", color = if (languageTag == "en-US") Color(0xFF67E8F9) else Color(0xFF91A4BD)) }
+        }
         Text(status, color = if (listening) Color(0xFF67E8F9) else Color(0xFF4ADE80), fontSize = 11.sp, letterSpacing = 1.5.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(18.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -198,7 +203,7 @@ private fun AssistantScreen(
                     if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                         listening = true
                         status = "LISTENING • SPEAK NOW"
-                        startListening({ result ->
+                        startListening(languageTag, { result ->
                             listening = false; status = "SYSTEM ONLINE • READY"
                             messages.add("You" to result)
                             execute(CommandRouter.route(result)) { messages.add("MyAI" to it) }
