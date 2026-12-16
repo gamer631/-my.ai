@@ -20,7 +20,7 @@ For a physical Android phone, expose the development server through a trusted HT
 
 ## 2. Configure a real model
 
-The API defaults to `MYAI_PROVIDER=demo`; it returns clearly labeled demo guidance and is not model inference. For Ollama, install Ollama on a server that can reach the model and set:
+The API defaults to `MYAI_PROVIDER=demo`; it returns clearly labeled demo guidance and is not model inference. For an OpenAI-compatible hosted model, set the provider credentials on the API server (never in the Android app):\n\n```bash\nMYAI_PROVIDER=openai\nOPENAI_API_KEY=your-server-side-secret\nOPENAI_MODEL=gpt-4o-mini\n# Optional OpenAI-compatible endpoint override (must be HTTPS)\nOPENAI_BASE_URL=https://api.openai.com/v1/chat/completions\n```\n\nThe backend supports streamed responses through the same provider. Protect the server environment and rotate provider keys if exposed.\n\nFor Ollama, install Ollama on a server that can reach the model and set:
 
 ```bash
 MYAI_PROVIDER=ollama
