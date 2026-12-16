@@ -18,3 +18,18 @@ Install Ollama and pull an appropriate model, then set `MYAI_PROVIDER=ollama` an
 `docker compose up --build` starts local development services. Not a production deployment.
 ## Security notice
 Development MVP only. No rate limiting, password reset, verification, token revocation or full account deletion. Retrieval is lexical (not vector embeddings); uploads are TXT/MD only. Not reviewed for public deployment. Keep localhost only until hardening is complete. Set a strong secret and protect stored data.
+
+
+## Android assistant
+
+A native Kotlin/Jetpack Compose Android client lives in `android/`. It supports typed chat, user-initiated Nepali/English speech recognition, text-to-speech, local app/web commands, HTTPS account sign-in, and server-backed conversation history. See [Android backend setup](docs/ANDROID_BACKEND_SETUP.md) before connecting a phone.
+
+The Android APK workflow builds a debug APK and uploads it as a GitHub Actions artifact on Android source/workflow changes. Debug APKs are for testing, not Play Store distribution; a signed release and real-device validation are still required.
+
+## Model providers
+
+- `MYAI_PROVIDER=demo`: no model inference; returns clearly labeled demo responses.
+- `MYAI_PROVIDER=ollama`: connect to an Ollama model reachable from the API server using `MYAI_MODEL` and `OLLAMA_URL`.
+- `MYAI_PROVIDER=openai`: use an OpenAI-compatible chat completions endpoint with server-side `OPENAI_API_KEY`, optional `OPENAI_MODEL`, and optional HTTPS `OPENAI_BASE_URL`.
+
+Provider credentials belong only in the API server's secret environment, never in the Android application or public repository.
