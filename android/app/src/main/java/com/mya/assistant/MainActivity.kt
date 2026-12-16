@@ -99,8 +99,11 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 },
-                logout = {
-                    preferences.edit().remove("token").apply()
+                logout = { base, savedToken ->
+                    network.execute {
+                        try { MyAiApi.logout(base, savedToken) } catch (_: Exception) { /* Local sign-out must still succeed. */ }
+                        preferences.edit().remove("token").apply()
+                    }
                 }
             )
         }
@@ -179,7 +182,7 @@ private fun AssistantScreen(
     askServer: (String, String, String, Int?, (String?, Int?, String?) -> Unit) -> Unit,
     loadConversations: (String, String, (List<MyAiConversation>, String?) -> Unit) -> Unit,
     loadConversation: (String, String, Int, (List<MyAiStoredMessage>, String?) -> Unit) -> Unit,
-    logout: () -> Unit
+    logout: (String, String) -> Unit
 ) {
     val context = LocalContext.current
     var input by remember { mutableStateOf("") }
@@ -288,8 +291,9 @@ private fun AssistantScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Signed in as $accountName", color = Color(0xFFBBF7D0), modifier = Modifier.weight(1f), fontSize = 12.sp)
                         TextButton(onClick = {
+                            val savedToken = token
                             token = ""; conversationId = null; conversations = emptyList()
-                            logout(); addReply("Signed out. Local commands remain available.")
+                            logout(server, savedToken); addReply("Signed out. Local commands remain available.")
                         }) { Text("SIGN OUT") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
