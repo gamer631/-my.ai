@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
             override fun onRmsChanged(rmsdB: Float) = Unit
             override fun onBufferReceived(buffer: ByteArray?) = Unit
             override fun onEndOfSpeech() = Unit
-            override fun onError(error: Int) { onError("Couldn't recognize speech. Try again or type your command.") }
+            override fun onError(error: Int) { reportError("Couldn't recognize speech (code $error). Try again or type your command.") }
             override fun onResults(results: Bundle?) {
                 val result = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                 if (result.isNullOrBlank()) reportError("No speech detected.") else onResult(result)
