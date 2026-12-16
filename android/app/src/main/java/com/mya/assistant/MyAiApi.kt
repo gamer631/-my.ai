@@ -75,14 +75,6 @@ object MyAiApi {
         )
     }
 
-    fun conversations(baseUrl: String, token: String): List<MyAiConversation> {
-        val data = request(baseUrl, "/conversations", "GET", token = token).optJSONArray("items")
-        // FastAPI returns a top-level JSON array; handled by getArray() below instead.
-        return data?.let { parseConversations(it) } ?: parseConversations(lastArrayResponse)
-    }
-
-    private var lastArrayResponse: JSONArray = JSONArray()
-
     private fun parseConversations(array: JSONArray): List<MyAiConversation> =
         (0 until array.length()).mapNotNull { index ->
             val item = array.optJSONObject(index) ?: return@mapNotNull null
