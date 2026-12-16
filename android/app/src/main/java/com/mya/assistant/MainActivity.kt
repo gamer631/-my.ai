@@ -69,13 +69,33 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 },
-                askServer = { base, token, prompt, done ->
+                askServer = { base, token, prompt, conversationId, done ->
                     network.execute {
                         try {
-                            val answer = MyAiApi.chat(base, token, prompt)
-                            runOnUiThread { done(answer, null) }
+                            val result = MyAiApi.chat(base, token, prompt, conversationId)
+                            runOnUiThread { done(result.answer, result.conversationId, null) }
                         } catch (e: Exception) {
-                            runOnUiThread { done(null, e.message ?: "AI server request failed.") }
+                            runOnUiThread { done(null, null, e.message ?: "AI server request failed.") }
+                        }
+                    }
+                },
+                loadConversations = { base, token, done ->
+                    network.execute {
+                        try {
+                            val result = MyAiApi.loadConversations(base, token)
+                            runOnUiThread { done(result, null) }
+                        } catch (e: Exception) {
+                            runOnUiThread { done(emptyList(), e.message ?: "Could not load history.") }
+                        }
+                    }
+                },
+                loadConversation = { base, token, id, done ->
+                    network.execute {
+                        try {
+                            val result = MyAiApi.loadConversation(base, token, id)
+                            runOnUiThread { done(result, null) }
+                        } catch (e: Exception) {
+                            runOnUiThread { done(emptyList(), e.message ?: "Could not load conversation.") }
                         }
                     }
                 },
@@ -156,7 +176,9 @@ private fun AssistantScreen(
     initialUsername: String,
     initialToken: String,
     authenticate: (String, String, String, Boolean, (String?, String?, String?) -> Unit) -> Unit,
-    askServer: (String, String, String, (String?, String?) -> Unit) -> Unit,
+    askServer: (String, String, String, Int?, (String?, Int?, String?) -> Unit) -> Unit,
+    loadConversations: (String, String, (List<MyAiConversation>, String?) -> Unit) -> Unit,
+    loadConversation: (String, String, Int, (List<MyAiStoredMessage>, String?) -> Unit) -> Unit,
     logout: () -> Unit
 ) {
     val context = LocalContext.current
@@ -172,6 +194,10 @@ private fun AssistantScreen(
     var accountName by remember { mutableStateOf(initialUsername) }
     var authError by remember { mutableStateOf("") }
     var authBusy by remember { mutableStateOf(false) }
+    var conversationId by remember { mutableStateOf<Int?>(null) }
+    var conversations by remember { mutableStateOf(emptyList<MyAiConversation>()) }
+    var historyOpen by remember { mutableStateOf(false) }
+    var historyLoading by remember { mutableStateOf(false) }
     val messages = remember { mutableStateListOf(ChatMessage("MyAI", "Namaste. I'm ready. Connect your MyAI server for full AI answers, or use local commands.")) }
 
     fun addReply(text: String) { messages.add(ChatMessage("MyAI", text)) }
@@ -183,11 +209,14 @@ private fun AssistantScreen(
         if (token.isNotBlank()) {
             busy = true
             status = "THINKING • CONNECTED TO MYAI"
-            askServer(server, token, prompt) { answer, error ->
+            askServer(server, token, prompt, conversationId) { answer, returnedConversationId, error ->
                 busy = false
                 status = "SYSTEM ONLINE • READY"
-                if (answer != null) { addReply(answer); speak(answer) }
-                else addReply("Server error: ${error ?: "Unknown error"}")
+                if (answer != null) {
+                    conversationId = returnedConversationId ?: conversationId
+                    addReply(answer)
+                    speak(answer)
+                } else addReply("Server error: ${error ?: "Unknown error"}")
             }
         } else {
             executeLocal(CommandRouter.route(prompt)) { addReply(it) }
@@ -258,7 +287,47 @@ private fun AssistantScreen(
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Signed in as $accountName", color = Color(0xFFBBF7D0), modifier = Modifier.weight(1f), fontSize = 12.sp)
-                        TextButton(onClick = { token = ""; logout(); addReply("Signed out. Local commands remain available.") }) { Text("SIGN OUT") }
+                        TextButton(onClick = {
+                            token = ""; conversationId = null; conversations = emptyList()
+                            logout(); addReply("Signed out. Local commands remain available.")
+                        }) { Text("SIGN OUT") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = {
+                            conversationId = null
+                            messages.clear()
+                            addReply("New conversation started. What would you like to work on?")
+                        }) { Text("＋ NEW CHAT") }
+                        Box {
+                            TextButton(enabled = !historyLoading, onClick = {
+                                historyLoading = true
+                                loadConversations(server, token) { items, error ->
+                                    historyLoading = false
+                                    conversations = items
+                                    historyOpen = true
+                                    if (error != null) addReply(error)
+                                }
+                            }) { Text(if (historyLoading) "LOADING…" else "CHAT HISTORY") }
+                            DropdownMenu(expanded = historyOpen, onDismissRequest = { historyOpen = false }) {
+                                if (conversations.isEmpty()) {
+                                    DropdownMenuItem(text = { Text("No saved conversations") }, onClick = { historyOpen = false }, enabled = false)
+                                } else conversations.forEach { item ->
+                                    DropdownMenuItem(
+                                        text = { Text(item.title.ifBlank { "Conversation ${item.id}" }, maxLines = 1) },
+                                        onClick = {
+                                            historyOpen = false
+                                            loadConversation(server, token, item.id) { stored, error ->
+                                                if (error == null) {
+                                                    conversationId = item.id
+                                                    messages.clear()
+                                                    stored.forEach { messages.add(ChatMessage(it.role, it.content)) }
+                                                } else addReply(error)
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
