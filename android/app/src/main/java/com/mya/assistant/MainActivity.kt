@@ -137,7 +137,12 @@ class MainActivity : ComponentActivity() {
         recognizer.startListening(intent)
     }
 
-    private fun speak(message: String) {
+    private fun speak(message: String, languageTag: String) {
+        val locale = Locale.forLanguageTag(languageTag)
+        val result = tts?.setLanguage(locale)
+        if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+            tts?.language = Locale.getDefault()
+        }
         tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "myai-response")
     }
 
@@ -173,7 +178,7 @@ private data class ChatMessage(val speaker: String, val message: String)
 @Composable
 private fun AssistantScreen(
     startListening: (String, (String) -> Unit, (String) -> Unit) -> Unit,
-    speak: (String) -> Unit,
+    speak: (String, String) -> Unit,
     executeLocal: (AssistantCommand, (String) -> Unit) -> Unit,
     initialServer: String,
     initialUsername: String,
@@ -218,7 +223,7 @@ private fun AssistantScreen(
                 if (answer != null) {
                     conversationId = returnedConversationId ?: conversationId
                     addReply(answer)
-                    speak(answer)
+                    speak(answer, languageTag)
                 } else addReply("Server error: ${error ?: "Unknown error"}")
             }
         } else {
